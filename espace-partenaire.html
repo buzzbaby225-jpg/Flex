@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLEX - Espace Partenaire</title>
+    <link rel="stylesheet" href="espace-partenaire.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Logo FLEX -->
+        <div class="logo-container">
+            <div class="flex-logo">
+                <span class="logo-f">F</span>
+                <span class="logo-lex">LEX</span>
+            </div>
+            <h1 class="page-title">Espace Partenaire</h1>
+            <p class="page-subtitle">Accès sécurisé aux événements</p>
+        </div>
+
+        <!-- Écran de mot de passe -->
+        <div id="passwordScreen" class="password-screen">
+            <div class="password-card">
+                <div class="password-icon">
+                    <i class="fas fa-lock"></i>
+                </div>
+                <h2>Accès sécurisé</h2>
+                <p class="password-description">
+                    Entrez le mot de passe pour accéder à l'espace partenaire
+                </p>
+                
+                <div class="password-input-group">
+                    <div class="input-wrapper">
+                        <i class="fas fa-key"></i>
+                        <input type="password" 
+                               id="passwordInput" 
+                               placeholder="Mot de passe partenaire"
+                               autocomplete="off">
+                        <button type="button" class="toggle-password" id="togglePassword">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <div id="passwordError" class="error-message"></div>
+                </div>
+
+                <button class="btn-login" onclick="checkPassword()">
+                    <i class="fas fa-sign-in-alt"></i>
+                    Accéder à l'espace
+                </button>
+
+                <div class="password-hint">
+                    <i class="fas fa-info-circle"></i>
+                    Contactez l'administrateur pour obtenir le mot de passe
+                </div>
+            </div>
+        </div>
+
+        <!-- Écran principal (après connexion) -->
+        <div id="mainScreen" class="main-screen" style="display: none;">
+            <!-- En-tête -->
+            <div class="header">
+                <div class="header-left">
+                    <div class="flex-logo">
+                        <span class="logo-f">F</span>
+                        <span class="logo-lex">LEX</span>
+                    </div>
+                    <div class="header-info">
+                        <h2>Espace Partenaire</h2>
+                        <p>Gestion des événements partenaires</p>
+                    </div>
+                </div>
+                <button class="btn-logout" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Déconnexion
+                </button>
+            </div>
+
+            <!-- Section événements -->
+            <div class="events-section">
+                <div class="section-header">
+                    <h3><i class="fas fa-calendar-alt"></i> Événements Partenaires</h3>
+                    <div class="stats">
+                        <span class="stat-item">
+                            <i class="fas fa-ticket-alt"></i>
+                            <span id="totalTickets">0</span> tickets
+                        </span>
+                        <span class="stat-item">
+                            <i class="fas fa-money-bill-wave"></i>
+                            <span id="totalRevenue">0 F</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Filtres -->
+                <div class="filters">
+                    <button class="filter-btn active" onclick="filterEvents('all')">
+                        <i class="fas fa-list"></i>
+                        Tous les événements
+                    </button>
+                    <button class="filter-btn" onclick="filterEvents('au-dela')">
+                        <i class="fas fa-star"></i>
+                        Au-delà des Illusions
+                    </button>
+                    <button class="filter-btn" onclick="filterEvents('vip')">
+                        <i class="fas fa-crown"></i>
+                        VIP
+                    </button>
+                </div>
+
+                <!-- Liste des événements -->
+                <div class="events-grid" id="eventsGrid">
+                    <!-- Les événements seront chargés ici -->
+                    <div class="loading-state">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        <p>Chargement des événements...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Détails Événement -->
+        <div id="eventModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modalEventTitle"></h3>
+                    <span class="close" onclick="closeEventModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <!-- Onglets -->
+                    <div class="tabs">
+                        <button class="tab-btn active" onclick="showTab('participants')">
+                            <i class="fas fa-users"></i>
+                            Participants (<span id="participantsCount">0</span>)
+                        </button>
+                        <button class="tab-btn" onclick="showTab('statistics')">
+                            <i class="fas fa-chart-bar"></i>
+                            Statistiques
+                        </button>
+                    </div>
+
+                    <!-- Contenu des onglets -->
+                    <div class="tab-content">
+                        <!-- Onglet Participants -->
+                        <div id="tab-participants" class="tab-pane active">
+                            <div class="search-participants">
+                                <div class="search-input">
+                                    <i class="fas fa-search"></i>
+                                    <input type="text" 
+                                           id="searchParticipant" 
+                                           placeholder="Rechercher un participant...">
+                                </div>
+                            </div>
+
+                            <div class="participants-list" id="participantsList">
+                                <!-- Liste des participants -->
+                            </div>
+
+                            <div class="export-section">
+                                <button class="btn-export" onclick="exportParticipants()">
+                                    <i class="fas fa-file-export"></i>
+                                    Exporter la liste
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Onglet Statistiques -->
+                        <div id="tab-statistics" class="tab-pane">
+                            <div class="stats-cards">
+                                <div class="stat-card">
+                                    <div class="stat-icon">
+                                        <i class="fas fa-ticket-alt"></i>
+                                    </div>
+                                    <div class="stat-info">
+                                        <div class="stat-label">Tickets vendus</div>
+                                        <div class="stat-value" id="statsTickets">0</div>
+                                    </div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-icon">
+                                        <i class="fas fa-money-bill-wave"></i>
+                                    </div>
+                                    <div class="stat-info">
+                                        <div class="stat-label">Revenus totaux</div>
+                                        <div class="stat-value" id="statsRevenue">0 F</div>
+                                    </div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-icon">
+                                        <i class="fas fa-user-check"></i>
+                                    </div>
+                                    <div class="stat-info">
+                                        <div class="stat-label">Participants uniques</div>
+                                        <div class="stat-value" id="statsUnique">0</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="payment-methods">
+                                <h4><i class="fas fa-credit-card"></i> Méthodes de paiement</h4>
+                                <div class="methods-list" id="paymentMethods">
+                                    <!-- Statistiques par méthode de paiement -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="espace-partenaire.js"></script>
+</body>
+</html>
